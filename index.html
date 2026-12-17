@@ -33,13 +33,13 @@ footer{text-align:center;color:#84919a;font-size:12px;padding:20px}
 <section id="home">
 <div class="welcome"><h1>Välkommen</h1><p>Enklare felanmälan och bättre överblick över materielen.</p></div>
 <div class="actions">
-<button class="action primary" onclick="show('new')"><span class="ico">＋</span><strong>Ny felanmälan</strong><small>Rapportera ett fel eller en brist</small></button>
-<button class="action" onclick="show('list')"><span class="ico">▤</span><strong>Felanmälningar</strong><small>Se pågående och avslutade ärenden</small></button>
+<button class="action primary" data-show="new"><span class="ico">＋</span><strong>Ny felanmälan</strong><small>Rapportera ett fel eller en brist</small></button>
+<button class="action" data-show="list"><span class="ico">▤</span><strong>Felanmälningar</strong><small>Se pågående och avslutade ärenden</small></button>
 </div>
 <div class="panel"><h2>Pågående ärenden</h2><div id="homeReports"></div></div>
 </section>
 <section id="new" class="hidden">
-<button class="back" onclick="show('home')">← Till startsidan</button>
+<button class="back" data-show="home">← Till startsidan</button>
 <div class="panel"><h2 id="formTitle">Vad gäller felanmälan?</h2>
 <div id="categoryStep"><p class="muted">Välj den grupp som materialet tillhör.</p><div class="grid" id="categories"></div></div>
 <div id="detailsStep" class="hidden">
@@ -49,7 +49,7 @@ footer{text-align:center;color:#84919a;font-size:12px;padding:20px}
 <label for="description">Beskriv felet</label><textarea id="description" placeholder="Beskriv vad som är fel och eventuell påverkan..."></textarea>
 <label for="reporter">Anmäld av</label><input id="reporter" placeholder="Namn (valfritt)">
 <div id="duplicateNotice" class="notice hidden"></div>
-<div class="row" style="margin-top:18px"><button class="btn secondary" onclick="backCategories()">Byt kategori</button><button class="btn" onclick="saveReport()">Skicka felanmälan</button></div>
+<div class="row" style="margin-top:18px"><button class="btn secondary" data-back="categories">Byt kategori</button><button class="btn" data-save="1">Skicka felanmälan</button></div>
 </div></div>
 </section>
 <section id="list" class="hidden">
@@ -60,27 +60,28 @@ footer{text-align:center;color:#84919a;font-size:12px;padding:20px}
 </main>
 <footer>Felanmälan · Lokal prototyp · Data sparas endast i den här webbläsaren</footer>
 <script>
+'use strict';
 const groups=['Fordon','Brandmateriel','Båt','Dyk','Reparbete','Fastighet','Kem','Gym'];
 const examples={'Fordon':['Bil','Släp','Utrustning i fordon'],'Brandmateriel':['Släckutrustning','Andningsskydd','Stegar','Övrig brandmateriel'],'Båt':['Båt','Motor','Säkerhetsutrustning'],'Dyk':['Dykmask','Flaska','Regulator','Torrdräkt'],'Reparbete':['Rep','Sele','Fallskydd'],'Fastighet':['Portar','El','VVS','Lokaler'],'Kem':['Mätinstrument','Skyddsutrustning','Saneringsutrustning'],'Gym':['Skivstång','Vikter','Maskiner']};
-let selectedGroup='';
-let reports=JSON.parse(localStorage.getItem('felanmalan-reports')||'[]');
-const $=id=>document.getElementById(id);
+const MAIL='max.walgeborg@hotmail.com';let selectedGroup='';const $=id=>document.getElementById(id);
+function loadReports(){try{return JSON.parse(localStorage.getItem('felanmalan-reports')||'[]')}catch(e){return []}}
+let reports=loadReports();
+function persist(){try{localStorage.setItem('felanmalan-reports',JSON.stringify(reports));return true}catch(e){alert('Webbläsaren kunde inte spara ärendet lokalt. Kontrollera lagringsinställningarna.');return false}}
 function show(id){['home','new','list','detail'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='home')renderHome();if(id==='list')renderReports()}
-function renderCategories(){$('categories').innerHTML=groups.map(g=>'<button class="category" onclick="chooseGroup('+JSON.stringify(g)+')">'+g+'<span>Välj grupp →</span></button>').join('')}
-function chooseGroup(g){selectedGroup=g;$('categoryStep').classList.add('hidden');$('detailsStep').classList.remove('hidden');$('chosenCategory').textContent='Kategori: '+g;$('itemHints').innerHTML=(examples[g]||[]).map(x=>'<option value="'+x+'">').join('');$('item').focus()}
+function renderCategories(){$('categories').innerHTML=groups.map((g,i)=>'<button type="button" class="category" data-group="'+i+'">'+g+'<span>Välj grupp →</span></button>').join('')}
+function chooseGroup(g){selectedGroup=g;$('categoryStep').classList.add('hidden');$('detailsStep').classList.remove('hidden');$('chosenCategory').textContent='Kategori: '+g;$('itemHints').innerHTML=(examples[g]||[]).map(x=>'<option value="'+esc(x)+'">').join('');$('item').focus()}
 function backCategories(){$('detailsStep').classList.add('hidden');$('categoryStep').classList.remove('hidden')}
-function saveReport(){const item=$('item').value.trim(),location=$('location').value.trim(),description=$('description').value.trim();if(!item||!description){alert('Fyll i material och beskrivning innan du skickar.');return}
-const dup=reports.find(r=>r.status!=='done'&&r.item.toLowerCase()===item.toLowerCase()&&r.location.toLowerCase()===location.toLowerCase());
-if(dup&&!confirm('Det finns redan ett öppet ärende för detta material på samma plats. Vill du ändå skapa ett nytt ärende?'))return;
-const r={id:Date.now(),group:selectedGroup,item,location,description,reporter:$('reporter').value.trim(),status:'open',created:new Date().toISOString(),history:['Felanmälan skapad']};reports.unshift(r);persist();$('item').value='';$('location').value='';$('description').value='';$('reporter').value='';show('list')}
-function persist(){localStorage.setItem('felanmalan-reports',JSON.stringify(reports))}
+function sendMail(r){const subject='Felanmälan: '+r.item;const body=['Ny felanmälan','','Kategori: '+r.group,'Material: '+r.item,'Plats/fordon: '+(r.location||'Ej angivet'),'Anmäld av: '+(r.reporter||'Ej angivet'),'','Beskrivning:',r.description,'','Tidpunkt: '+new Date(r.created).toLocaleString('sv-SE'),'Ärende-ID: '+r.id].join('\n');window.location.href='mailto:'+MAIL+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}
+function saveReport(){const item=$('item').value.trim(),location=$('location').value.trim(),description=$('description').value.trim();if(!item||!description){alert('Fyll i material och beskrivning innan du skickar.');return}if(!selectedGroup){alert('Välj först en kategori.');return}const dup=reports.find(r=>r.status!=='done'&&r.item.toLowerCase()===item.toLowerCase()&&String(r.location||'').toLowerCase()===location.toLowerCase());if(dup&&!confirm('Det finns redan ett öppet ärende för detta material på samma plats. Vill du ändå skapa ett nytt ärende?'))return;const r={id:Date.now(),group:selectedGroup,item,location,description,reporter:$('reporter').value.trim(),status:'open',created:new Date().toISOString(),history:['Felanmälan skapad']};reports.unshift(r);if(!persist())return;alert('Felanmälan är sparad. Ett färdigifyllt mejl öppnas nu – tryck på Skicka i din e-postapp.');sendMail(r)}
 function renderHome(){const open=reports.filter(r=>r.status!=='done');$('homeReports').innerHTML=open.length?open.slice(0,4).map(card).join(''):'<div class="empty">Inga pågående ärenden just nu.</div>'}
-function card(r){return '<div class="report" onclick="openDetail('+r.id+')" role="button"><div class="reporttop"><strong>'+esc(r.item)+'</strong><span class="status '+(r.status==='done'?'done':'')+'">'+(r.status==='done'?'Avslutad':'Pågående')+'</span></div><div class="muted">'+esc(r.group)+' · '+esc(r.location||'Plats ej angiven')+'</div><div class="muted">'+new Date(r.created).toLocaleDateString('sv-SE')+'</div></div>'}
+function card(r){return '<div class="report" data-open="'+r.id+'" role="button" tabindex="0"><div class="reporttop"><strong>'+esc(r.item)+'</strong><span class="status '+(r.status==='done'?'done':'')+'">'+(r.status==='done'?'Avslutad':'Pågående')+'</span></div><div class="muted">'+esc(r.group)+' · '+esc(r.location||'Plats ej angiven')+'</div><div class="muted">'+new Date(r.created).toLocaleDateString('sv-SE')+'</div></div>'}
 function renderReports(){const f=$('filter').value,q=$('search').value.toLowerCase();const arr=reports.filter(r=>(f==='all'||(f==='done'?r.status==='done':r.status!=='done'))&&(r.item+' '+r.group+' '+r.location+' '+r.description).toLowerCase().includes(q));$('reports').innerHTML=arr.length?arr.map(card).join(''):'<div class="empty">Inga ärenden hittades.</div>'}
-function openDetail(id){const r=reports.find(x=>x.id===id);if(!r)return;$('detailContent').innerHTML='<h2>'+esc(r.item)+'</h2><span class="status '+(r.status==='done'?'done':'')+'">'+(r.status==='done'?'Avslutad':'Pågående')+'</span><p class="muted">'+esc(r.group)+' · '+esc(r.location||'Plats ej angiven')+'</p><p>'+esc(r.description)+'</p><p class="muted">Anmäld av: '+esc(r.reporter||'Ej angivet')+' · '+new Date(r.created).toLocaleString('sv-SE')+'</p><label for="comment">Intern kommentar</label><textarea id="comment" placeholder="Skriv en kommentar..."></textarea><div class="row" style="margin-top:12px"><button class="btn secondary" onclick="addComment('+r.id+')">Lägg till kommentar</button><button class="btn '+(r.status==='done'?'secondary':'')+'" onclick="toggleDone('+r.id+')">'+(r.status==='done'?'Återöppna ärende':'Markera som avslutat')+'</button></div><h3>Historik</h3><ul>'+r.history.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul>';$('detail').dataset.id=id;show('detail')}
+function openDetail(id){const r=reports.find(x=>x.id===id);if(!r)return;$('detailContent').innerHTML='<h2>'+esc(r.item)+'</h2><span class="status '+(r.status==='done'?'done':'')+'">'+(r.status==='done'?'Avslutad':'Pågående')+'</span><p class="muted">'+esc(r.group)+' · '+esc(r.location||'Plats ej angiven')+'</p><p>'+esc(r.description)+'</p><p class="muted">Anmäld av: '+esc(r.reporter||'Ej angivet')+' · '+new Date(r.created).toLocaleString('sv-SE')+'</p><label for="comment">Intern kommentar</label><textarea id="comment" placeholder="Skriv en kommentar..."></textarea><div class="row" style="margin-top:12px"><button type="button" class="btn secondary" data-comment="'+id+'">Lägg till kommentar</button><button type="button" class="btn '+(r.status==='done'?'secondary':'')+'" data-toggle="'+id+'">'+(r.status==='done'?'Återöppna ärende':'Markera som avslutat')+'</button></div><h3>Historik</h3><ul>'+r.history.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul>';$('detail').dataset.id=id;show('detail')}
 function addComment(id){const v=$('comment').value.trim();if(!v)return;const r=reports.find(x=>x.id===id);r.history.unshift(new Date().toLocaleString('sv-SE')+': '+v);persist();openDetail(id)}
 function toggleDone(id){const r=reports.find(x=>x.id===id);r.status=r.status==='done'?'open':'done';r.history.unshift(new Date().toLocaleString('sv-SE')+(r.status==='done'?' · Ärendet avslutades':' · Ärendet återöppnades'));persist();openDetail(id)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-renderCategories();renderHome();
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(b.dataset.show)show(b.dataset.show);if(b.dataset.group!==undefined)chooseGroup(groups[Number(b.dataset.group)]);if(b.dataset.back==='categories')backCategories();if(b.dataset.save)saveReport();if(b.dataset.open)openDetail(Number(b.dataset.open));if(b.dataset.comment)addComment(Number(b.dataset.comment));if(b.dataset.toggle)toggleDone(Number(b.dataset.toggle));}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();openDetail(Number(e.target.dataset.open))}});
+$('filter').addEventListener('change',renderReports);$('search').addEventListener('input',renderReports);renderCategories();renderHome();
 </script>
 </body></html>
