@@ -110,4 +110,4 @@ document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)ret
 document.addEventListener('change',e=>{if(e.target.dataset.invCount!==undefined)setInvCount(+e.target.dataset.invCount,e.target.value)});
 $('caseFilter').addEventListener('change',renderCases);$('caseSearch').addEventListener('input',renderCases);$('regSearch').addEventListener('input',renderRegister);
 page('home');
-</script><script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></body></html>
+</script><script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});</script></body></html>
