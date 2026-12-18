@@ -26,6 +26,10 @@ label{display:block;font-weight:650;margin:14px 0 6px}input,textarea,select{widt
 footer{text-align:center;color:#84919a;font-size:12px;padding:20px}
 @media(max-width:600px){header{padding:17px 18px}.actions{grid-template-columns:1fr}.action{min-height:105px;padding:19px}.grid{grid-template-columns:1fr}.welcome h1{font-size:23px}.panel{padding:16px}}
 </style>
+
+<meta name="theme-color" content="#142d43">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./app-icon.svg" type="image/svg+xml">
 </head>
 <body>
 <header><div><div class="brand">FELANMÄLAN</div><div class="sub">Internt verktyg · Prototyp</div></div><div aria-hidden="true">🛠️</div></header>
@@ -105,5 +109,8 @@ function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.show)show(b.dataset.show);if(b.dataset.group!==undefined)chooseGroup(groups[Number(b.dataset.group)]);if(b.dataset.placement!==undefined)choosePlacement(placements[selectedGroup][Number(b.dataset.placement)]);if(b.dataset.material!==undefined){const list=(materials[selectedGroup]||['Övrigt']).slice().sort((a,b)=>a.localeCompare(b,'sv'));chooseMaterial(list[Number(b.dataset.material)])}if(b.dataset.back)goBack(b.dataset.back);if(b.dataset.save)saveReport();if(b.dataset.manual){const v=$('manualItem').value.trim();if(v)chooseMaterial(v)}if(b.dataset.open)openDetail(Number(b.dataset.open));if(b.dataset.comment)addComment(Number(b.dataset.comment));if(b.dataset.toggle)toggleDone(Number(b.dataset.toggle))});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();openDetail(Number(e.target.dataset.open))}});
 $('filter').addEventListener('change',renderReports);$('search').addEventListener('input',renderReports);renderCategories();renderHome();
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
