@@ -88,7 +88,8 @@ function renderVehicleInventory(){
  const locs=[...new Set(vehicle1210.map(x=>x.loc))];
  const done=Object.values(vehicleChecks).filter(x=>x.status==='ok'||x.status==='fault'||x.status==='missing').length;
  $('invSummary').innerHTML='<p><strong>'+done+' / '+vehicle1210.length+'</strong> artiklar kontrollerade</p>';
- $('invLocations').innerHTML=locs.map((l,i)=>'<button type="button" class="choice" onclick="openInvLocation('+i+')">'+esc(l)+'<span>'+vehicle1210.filter(x=>x.loc===l).length+' artiklar · Öppna →</span></button>').join('');
+ $('invLocations').innerHTML=locs.map((l,i)=>'<button type="button" class="choice" data-open-inv="'+i+'">'+esc(l)+'<span>'+vehicle1210.filter(x=>x.loc===l).length+' artiklar · Öppna →</span></button>').join('');
+ $('invLocations').querySelectorAll('[data-open-inv]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.openInv);try{openInvLocation(index)}catch(error){$('invItems').innerHTML='<p class="notice">Kunde inte öppna facket: '+esc(error&&error.message?error.message:String(error))+'</p>'}}));
  $('invItems').innerHTML='';
 }
 function openInvLocation(index){
