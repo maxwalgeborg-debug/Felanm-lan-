@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Felanmälan",
+  "short_name": "Felanmälan",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f5f7",
+  "theme_color": "#142d43",
+  "lang": "sv",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
